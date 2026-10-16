@@ -1,0 +1,25 @@
+<!-- Trimmed, anonymised copy of /athlete/training captured 2026-10-16: only the parts the parsers read. -->
+<!DOCTYPE html>
+<html class='logged-in  feed3p0 old-login strava-orion responsive' dir='ltr' lang='en-US' xmlns='http://www.w3.org/TR/html5' xmlns:fb='http://www.facebook.com/2008/fbml' xmlns:og='http://opengraphprotocol.org/schema/'>
+<head>
+<title>My Activities | Strava</title>
+<meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="TEST-CSRF-TOKEN" />
+</head>
+<body>
+<script>
+  var currentAthlete = new Strava.Models.CurrentAthlete({"id":82817124,"logged_in":true,"display_name":"Jan Testowy","first_name":"Jan","last_name":"Testowy","premium":false,"has_power_analysis_access":false,"photo_large":"https://example.invalid/avatar.png","photo":"https://example.invalid/avatar.png","badge":null,"measurement_preference":"meters","weight_measurement_unit":"kg","type":0,"member_type":"","display_location":"Testowo","gender":"M","geo":{"city":"Testowo","state":"Testowo","country":null,"lat_lng":[53.664295,25.956473]},"has_leaderboards_access":false,"has_pace_zone_analysis_access":false,"is_segments_restricted":true,"is_trial_eligible":true});
+ HAML.globals = function() {
+   return {
+     currentAthlete: currentAthlete,
+     renderPartial: function(name, context) {
+       if (context == null) {
+         context = this;
+       }
+       return JST[name](context);
+     }
+   }
+ }
+</script>
+</body>
+</html>

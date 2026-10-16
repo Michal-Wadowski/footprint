@@ -1,0 +1,18 @@
+Thumbs.db
+target/
+out/
+.micronaut/
+*.iml
+*.ipr
+*.iws
+.project
+.settings
+.classpath
+.factorypath
+build/
+# Tooling
+.idea/
+.DS_Store
+
+# Strava session, captures (HAR, export, probes) and local secrets
+.footprint/

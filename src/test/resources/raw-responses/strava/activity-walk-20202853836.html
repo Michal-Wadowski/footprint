@@ -1,0 +1,100 @@
+<!-- Trimmed, anonymised copy of /activities/20202853836 captured 2026-10-16: only the parts the parsers read. -->
+<!DOCTYPE html>
+<html class='logged-in  offset feed3p0 old-login' dir='ltr' lang='en-US' xmlns='http://www.w3.org/TR/html5' xmlns:fb='http://www.facebook.com/2008/fbml' xmlns:og='http://opengraphprotocol.org/schema/'>
+<head>
+<title>Popołudniowy spacer | Walk | Strava</title>
+<meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="TEST-CSRF-TOKEN" />
+</head>
+<body>
+<script>
+  var currentAthlete = new Strava.Models.CurrentAthlete({"id":82817124,"logged_in":true,"display_name":"Jan Testowy","first_name":"Jan","last_name":"Testowy","premium":false,"has_power_analysis_access":false,"photo_large":"https://example.invalid/avatar.png","photo":"https://example.invalid/avatar.png","badge":null,"measurement_preference":"meters","weight_measurement_unit":"kg","type":0,"member_type":"","display_location":"Testowo","gender":"M","geo":{"city":"Testowo","state":"Testowo","country":null,"lat_lng":[53.664295,25.956473]},"has_leaderboards_access":false,"has_pace_zone_analysis_access":false,"is_segments_restricted":true,"is_trial_eligible":true});
+ HAML.globals = function() {
+   return {
+     currentAthlete: currentAthlete,
+     renderPartial: function(name, context) {
+       if (context == null) {
+         context = this;
+       }
+       return JST[name](context);
+     }
+   }
+ }
+</script>
+<script>
+  var pageView;
+ 
+ (function() {
+   var privacyZones = [];
+   var factory = new Strava.Labs.Activities.RunViewFactory();
+   var activityAthlete = new Strava.Models.Athlete({"id":82817124,"logged_in":true,"display_name":"Jan Testowy","first_name":"Jan","last_name":"Testowy","premium":false,"has_power_analysis_access":false,"photo_large":"https://example.invalid/avatar.png","photo":"https://example.invalid/avatar.png","badge":null,"measurement_preference":"meters","weight_measurement_unit":"kg","type":0,"member_type":"","display_location":"Testowo","gender":"M","geo":{"city":"Testowo","state":"Testowo","country":null,"lat_lng":[53.664295,25.956473]},"has_leaderboards_access":false,"has_pace_zone_analysis_access":false,"is_segments_restricted":true,"is_trial_eligible":true});
+   pageView = new Strava.Labs.Activities.Pages.RunPageView(20202853836, 'Walk', factory)
+     .commentsController(commentsController)
+     .kudosController(kudosController)
+     .isPremium(false)
+     .hasGoalsAccess(false)
+     .isOwner(true)
+     .privacyZones(privacyZones)
+     .usePrivacyStream(true)
+     .hasPrivacyZonesAdmin(false)
+     .currentAthlete(currentAthlete) // currentAthlete is global
+     .activityAthlete(activityAthlete)
+     .mbr([[53.672511,25.964317],[53.693735,26.003781]])
+     .baseStream("distance")
+     .lightboxData(lightboxData)
+     .showGroupAthletes(false)
+     .similarActivitiesData(null)
+     .similarActivitiesFtueImagePath('https://d3nn82uaxijpm6.cloudfront.net/assets/application/activities/img_matched-run_FTUE-7039968ad029040b0f957cb11d4eedcc7d0f07ac69f232bc546dc5bd8b53da25.png')
+     .canSeeTrainingPlans(true)
+     .hasTrainingPlan(false)
+     .hasCadenceOrTemp(true)
+     .showStackedChart(true)
+     .supportsGap(false)
+     .showStats({"pace":true,"power":true,"heartrate":false,"speed":true})
+     .taggingSignature(null)
+     .segmentLeaderboardUpsellImagePath('https://d3nn82uaxijpm6.cloudfront.net/assets/segments/upsells/segment_detail_leaderboard_upsell-0b323bf197f97378e145b5dc401d3a9f3a3a1613568d6f8171672e2431f66d2e.png')
+     .verifiedSegmentBadgePath('https://d3nn82uaxijpm6.cloudfront.net/assets/avatar/badges/icon-badge-verified-16d8739f4686b7cb367a8ae28ddcf3f318bdac17f745fcc6b3930f31041e728b.png')
+     .temperatureUnitPreference("metric")
+     .measurementUnits('metric')
+     .staticMapUrl('https://example.invalid/static-map.png')
+     .hasStreams(true);
+ })();
+ 
+ pageView.activity().set({
+   adjusting_elevation: false,
+   map_start_index: 0
+ });
+</script>
+<script>
+  pageView.activity().set({
+   bikes: [],
+   shoes: []
+ });
+ pageView.allowEdit();
+</script>
+<script>
+  jQuery(document).ready(function() {
+   var currentAthleteId = 82817124;
+   var formAuthenticityToken = 'TEST-FORM-TOKEN';
+ });
+</script>
+<script>
+pageView.activity().set({
+   distance: 8268.2,
+   elev_gain: 2.19583,
+   moving_time: 4599,
+   calories: 726.0,
+   trainer: false,
+   workout_type: 0,
+   use_timer_time: false,
+   avg_speed: 1.7978256142639706,
+   avg_hr: null,
+   avg_temp: null,
+   avg_cadence: 59.8906,
+   speedUnit: "mpm",
+   beesAdpMfeUrl: "https://web-assets.strava.com/assets/federated/bees-adp/remoteEntry.js",
+   activityAthleteId: 82817124
+ });
+</script>
+</body>
+</html>

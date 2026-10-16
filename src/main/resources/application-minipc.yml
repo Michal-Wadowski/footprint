@@ -1,0 +1,13 @@
+# Deployment on minipc (container): MICRONAUT_ENVIRONMENTS=minipc, MICRONAUT_CONFIG_FILES=/run/secrets/footprint.yml.
+# Secrets are Docker secrets under /run/secrets, state lives in the /data volume.
+footprint:
+  session-file: /data/session.json
+  import-dir: /data/import
+  app-url: http://192.168.0.52/footprint/
+  sync:
+    enabled: true
+  mongodb:
+    database: footprint
+  slack:
+    enabled: true
+    token-file: /run/secrets/slack_token

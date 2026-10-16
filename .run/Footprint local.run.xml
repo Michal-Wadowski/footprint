@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Footprint local" type="Application" factoryName="Application">
+    <envs>
+      <env name="MICRONAUT_CONFIG_FILES" value=".footprint/secrets.yml" />
+      <env name="MICRONAUT_ENVIRONMENTS" value="local" />
+    </envs>
+    <option name="MAIN_CLASS_NAME" value="ddns.wadosm.footprint.Application" />
+    <module name="footprint" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

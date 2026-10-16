@@ -1,0 +1,6 @@
+applicationType: default
+defaultPackage: ddns.wadosm.footprint
+testFramework: junit
+sourceLanguage: java
+buildTool: maven
+features: [app-name, gitignore, http-client-test, java, java-application, junit, logback, maven, maven-enforcer-plugin, micronaut-aot, micronaut-http-validation, micronaut-processing-compiler-args, netty-server, properties, readme, serialization-jackson, static-resources]

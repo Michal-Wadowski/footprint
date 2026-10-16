@@ -1,0 +1,6 @@
+# Development on this machine: run with MICRONAUT_ENVIRONMENTS=local and MICRONAUT_CONFIG_FILES=.footprint/secrets.yml.
+# Uses the minipc MongoDB, in its own database. Scheduled sync stays off: minipc is the one that syncs, and two
+# copies of the session used from two machines would look less like one person browsing.
+footprint:
+  mongodb:
+    database: footprint_dev

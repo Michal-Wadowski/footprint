@@ -1,0 +1,65 @@
+micronaut:
+  application:
+    name: footprint
+  server:
+    netty:
+      responses:
+        file:
+          # Browsers revalidate the web app on every load, so a deploy is visible at once instead of after the cache expires
+          cache-seconds: 0
+  # Web app (src/main/resources/public) served next to the API, so one build produces both
+  router:
+    static-resources:
+      default:
+        enabled: true
+        paths: classpath:public
+        mapping: /**
+  http:
+    services:
+      # Redirects are not followed: a redirect to /login is how Strava says the session is gone (docs/research.md §4)
+      strava:
+        url: https://www.strava.com
+        follow-redirects: false
+        read-timeout: 30s
+      slack:
+        url: https://slack.com
+        pool:
+          enabled: false
+
+footprint:
+  athlete-id: 82817124
+  # Relative paths resolve against the working directory (project root in IDE and Maven); .footprint/ is gitignored
+  session-file: .footprint/session.json
+  import-dir: .footprint/import
+  app-url: http://localhost:8080/
+  zone: Europe/Warsaw
+  # Strict footprint: sequential requests, a few seconds apart, few per run (docs/research.md §10.1)
+  throttle:
+    min-delay: 3s
+    max-delay: 8s
+    max-requests-per-run: 20
+    max-list-pages: 3
+    max-new-activities-per-run: 5
+    max-server-error-attempts: 3
+    server-error-backoff: 10s
+    rate-limit-backoff: 60s
+  # Scheduled sync is enabled per environment (local, minipc), so tests and plain context startups never reach Strava.
+  # The interval and jitter are settings in the app; the job only checks every tick whether a run is due.
+  sync:
+    enabled: false
+    initial-delay: 1m
+    tick: 5m
+  # Default settings until changed in the app
+  defaults:
+    sync-interval: 6h
+    sync-jitter: 30m
+  mongodb:
+    database: footprint
+  slack:
+    enabled: false
+    token-file: .footprint/slack_token
+    channel: "#ai"
+
+# Real URI (with credentials) comes from the secrets file, see config/secrets.example.yml
+mongodb:
+  uri: mongodb://localhost:27017
