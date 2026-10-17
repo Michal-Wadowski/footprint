@@ -1,6 +1,7 @@
 import {fetchStatus, startSync, unblockSync} from '../api.js';
 import {details, el, empty, errorBox, replaceChildren} from '../dom.js';
 import {formatInstant} from '../format.js';
+import {icon} from '../icons.js';
 
 const POLL_MS = 3000;
 const CATEGORY_LABELS = {
@@ -56,7 +57,7 @@ export async function render(container, {refreshStatus}) {
             ]),
             el('div', {class: 'actions'}, syncButton), message),
         state.block ? el('section', {class: 'card danger'},
-            el('h2', {}, '🛑 Wstrzymano po możliwej blokadzie'),
+            el('h2', {}, icon('stop'), 'Wstrzymano po możliwej blokadzie'),
             el('p', {}, `Powód: ${state.block.reason} (od ${formatInstant(state.block.since)}).`),
             el('p', {}, 'Zanim wznowisz: zaloguj się na strava.com w przeglądarce i sprawdź, czy konto działa normalnie '
                 + '(brak captchy, ostrzeżeń, wylogowania). Jeśli coś jest nie tak, nie wznawiaj.'),

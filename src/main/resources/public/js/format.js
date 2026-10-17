@@ -1,15 +1,15 @@
 // Pure formatting and route helpers (no DOM), tested with node --test.
 
 const SPORTS = {
-    Walk: {label: 'Spacer', icon: '🚶', pace: true},
-    Run: {label: 'Bieg', icon: '🏃', pace: true},
-    TrailRun: {label: 'Bieg w terenie', icon: '🏃', pace: true},
-    Hike: {label: 'Wędrówka', icon: '🥾', pace: true},
-    Ride: {label: 'Jazda rowerem', icon: '🚴', pace: false},
-    Canoeing: {label: 'Kajak', icon: '🛶', pace: false},
-    Kayaking: {label: 'Kajak', icon: '🛶', pace: false},
+    Walk: {label: 'Spacer', icon: 'walk', pace: true},
+    Run: {label: 'Bieg', icon: 'run', pace: true},
+    TrailRun: {label: 'Bieg w terenie', icon: 'run', pace: true},
+    Hike: {label: 'Wędrówka', icon: 'hike', pace: true},
+    Ride: {label: 'Jazda rowerem', icon: 'ride', pace: false},
+    Canoeing: {label: 'Kajak', icon: 'water', pace: false},
+    Kayaking: {label: 'Kajak', icon: 'water', pace: false},
 };
-const DEFAULT_SPORT = {icon: '🏅', pace: false};
+const DEFAULT_SPORT = {icon: 'medal', pace: false};
 const METERS_PER_KM = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
@@ -25,12 +25,19 @@ export function sportLabel(type) {
     return (SPORTS[type] ?? {}).label ?? type;
 }
 
+/** Name of the sport's icon (icons.js); also names its colour class, "sport-run". */
 export function sportIcon(type) {
     return (SPORTS[type] ?? DEFAULT_SPORT).icon;
 }
 
 export function formatDistance(meters) {
     return meters >= METERS_PER_KM ? `${KM.format(meters / METERS_PER_KM)} km` : `${INTEGER.format(meters)} m`;
+}
+
+/** "5,96 km" → ["5,96", "km"], "9:30 /km" → ["9:30", "/km"], "56:41" → ["56:41", ""]: the unit is drawn smaller. */
+export function splitUnit(text) {
+    const match = /^(.*?\d)\s+(\D.*)$/.exec(text ?? '');
+    return match ? [match[1], match[2]] : [text ?? '', ''];
 }
 
 /** 3761 → "1:02:41", 3554 → "59:14" */

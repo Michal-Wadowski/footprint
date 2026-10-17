@@ -1,8 +1,10 @@
 import {fetchActivities, fetchTypes} from '../api.js';
 import {navigate, replaceParameters} from '../app.js';
+import {openDialog} from './activity.js';
 import {dateInput, el, empty, errorBox, replaceChildren} from '../dom.js';
-import {formatDistance, formatDuration, formatKcal, formatLocalDateTime, formatSpeed, formatTotalDuration, pageRanges,
+import {formatDistance, formatDuration, formatKcal, formatLocalDateTime, formatSpeed, formatTotalDuration, pageRanges, splitUnit,
     sportIcon, sportLabel} from '../format.js';
+import {icon} from '../icons.js';
 
 const PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 250;
@@ -24,7 +26,7 @@ export async function render(container, {parameters}) {
         page: Math.max(1, Number(parameters.get('page')) || 1),
     };
     const list = el('div', {class: 'activity-list'});
-    const summary = el('p', {class: 'summary'});
+    const summary = el('div', {class: 'summary'});
     const pagerTop = el('nav', {class: 'pager', 'aria-label': 'Strony wyników'});
     const pagerBottom = el('nav', {class: 'pager', 'aria-label': 'Strony wyników'});
     const typeChips = el('div', {class: 'chips', 'aria-label': 'Rodzaj aktywności'});
@@ -84,13 +86,21 @@ export async function render(container, {parameters}) {
             const items = result.activities ?? [];
             replaceChildren(list, items.length ? items.map(row) : empty('Brak aktywności dla tych filtrów'));
             const totals = result.totals;
-            replaceChildren(summary, `${totals.count} aktywności · ${formatDistance(totals.distanceMeters)} · `
-                + `${formatTotalDuration(totals.movingSeconds)} w ruchu · ${formatKcal({kcal: totals.kcal})}`);
+            replaceChildren(summary,
+                total('list', 'aktywności', String(totals.count)),
+                total('route', 'dystans', formatDistance(totals.distanceMeters)),
+                total('timer', 'w ruchu', formatTotalDuration(totals.movingSeconds)),
+                total('flame', 'kalorie', formatKcal({kcal: totals.kcal})));
             [pagerTop, pagerBottom].forEach(pager => renderPager(pager, totals.count, filters.page, showPage));
         } catch (error) {
             replaceChildren(list, errorBox(error));
         }
     }
+}
+
+function total(iconName, label, value) {
+    return el('div', {class: `total total-${iconName}`}, icon(iconName),
+        el('span', {}, el('span', {class: 'total-value'}, value), el('span', {class: 'total-label'}, label)));
 }
 
 function renderPager(container, total, current, showPage) {
@@ -115,7 +125,7 @@ function renderChips(container, types, filters, reload) {
             renderChips(container, types, filters, reload);
             reload();
         },
-    }, `${sportIcon(type)} ${sportLabel(type)}`)));
+    }, icon(sportIcon(type), `sport-${sportIcon(type)}`), sportLabel(type))));
 }
 
 function toParameters(filters) {
@@ -142,15 +152,31 @@ function toParameters(filters) {
 }
 
 function row(activity) {
-    return el('a', {class: 'activity-row', href: `#activity/${activity.id}`},
-        el('span', {class: 'sport', title: sportLabel(activity.sportType), 'aria-hidden': 'true'}, sportIcon(activity.sportType)),
+    // The link still works for a new tab; a plain click opens the window instead of leaving the list
+    return el('a', {class: 'activity-row', href: `#activity/${activity.id}`, onclick: event => {
+        if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            event.preventDefault();
+            openDialog(activity.id);
+        }
+    }},
+        sportBadge(activity.sportType),
         el('span', {class: 'main'},
             el('span', {class: 'name'}, activity.name || '(bez nazwy)'),
             el('span', {class: 'meta'}, `${formatLocalDateTime(activity.localStart)} · ${sportLabel(activity.sportType)}`
                 + (activity.hasRoute ? '' : ' · bez GPS'))),
         el('span', {class: 'figures'},
-            el('span', {}, formatDistance(activity.distanceMeters)),
-            el('span', {}, formatDuration(activity.movingSeconds)),
-            el('span', {}, formatSpeed(activity.sportType, activity.movingSpeed)),
-            el('span', {class: 'kcal', title: activity.calories?.explanation ?? ''}, formatKcal(activity.calories))));
+            figure(formatDistance(activity.distanceMeters)),
+            figure(formatDuration(activity.movingSeconds)),
+            figure(formatSpeed(activity.sportType, activity.movingSpeed)),
+            el('span', {class: 'kcal', title: activity.calories?.explanation ?? ''}, icon('flame'), formatKcal(activity.calories))));
+}
+
+/** The sport's icon on a disc in its colour. */
+export function sportBadge(type, className = '') {
+    return el('span', {class: `sport sport-${sportIcon(type)} ${className}`.trim(), title: sportLabel(type)}, icon(sportIcon(type)));
+}
+
+function figure(text) {
+    const [value, unit] = splitUnit(text);
+    return el('span', {}, value, unit ? el('small', {}, ` ${unit}`) : null);
 }

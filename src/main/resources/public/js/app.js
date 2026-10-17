@@ -1,6 +1,7 @@
 import {fetchStatus} from './api.js';
 import {el, replaceChildren} from './dom.js';
 import {formatInstant} from './format.js';
+import {icon} from './icons.js';
 import * as activities from './views/activities.js';
 import * as activity from './views/activity.js';
 import * as importView from './views/import.js';
@@ -13,12 +14,12 @@ const STATUS_REFRESH_WHILE_RUNNING_MS = 3 * 1000;
 
 /** Views by hash route ("#activity/123" → activity with "123"). */
 const VIEWS = {
-    activities: {view: activities, label: 'Aktywności', icon: '📋'},
+    activities: {view: activities, label: 'Aktywności', icon: 'list'},
     activity: {view: activity},
-    status: {view: status, label: 'Status', icon: '📡'},
-    session: {view: session, label: 'Sesja', icon: '🔑'},
-    settings: {view: settings, label: 'Ustawienia', icon: '⚙️'},
-    import: {view: importView, label: 'Import', icon: '📦'},
+    status: {view: status, label: 'Status', icon: 'pulse'},
+    session: {view: session, label: 'Sesja', icon: 'key'},
+    settings: {view: settings, label: 'Ustawienia', icon: 'sliders'},
+    import: {view: importView, label: 'Import', icon: 'package'},
 };
 const DEFAULT_ROUTE = 'activities';
 
@@ -53,7 +54,7 @@ function renderTabs(current) {
             class: name === active ? 'active' : '',
             'aria-current': name === active ? 'page' : null,
             onclick: () => navigate(name),
-        }, el('span', {'aria-hidden': 'true'}, entry.icon), entry.label)));
+        }, icon(entry.icon), entry.label)));
 }
 
 async function render() {
@@ -69,21 +70,21 @@ function renderBanners(statusView) {
     const state = sync.state;
     const banners = [];
     if (sync.killSwitch) {
-        banners.push(banner('warn', '⛔ Wyłącznik awaryjny jest włączony — nic nie jest wysyłane do Stravy.', 'Ustawienia', 'settings'));
+        banners.push(banner('warn', 'power', 'Wyłącznik awaryjny jest włączony — nic nie jest wysyłane do Stravy.', 'Ustawienia', 'settings'));
     }
     if (state.block) {
-        banners.push(banner('danger', `🛑 Synchronizacja wstrzymana: ${state.block.reason}. Wymaga potwierdzenia.`, 'Status', 'status'));
+        banners.push(banner('danger', 'stop', `Synchronizacja wstrzymana: ${state.block.reason}. Wymaga potwierdzenia.`, 'Status', 'status'));
     }
     if (!sync.session) {
-        banners.push(banner('info', '🔑 Brak sesji Strava — synchronizacja nie działa, przeglądanie tak.', 'Wklej sesję', 'session'));
+        banners.push(banner('info', 'key', 'Brak sesji Strava — synchronizacja nie działa, przeglądanie tak.', 'Wklej sesję', 'session'));
     } else if (state.sessionExpired) {
-        banners.push(banner('danger', '🔑 Sesja Strava wygasła — synchronizacja wstrzymana.', 'Wklej nową sesję', 'session'));
+        banners.push(banner('danger', 'key', 'Sesja Strava wygasła — synchronizacja wstrzymana.', 'Wklej nową sesję', 'session'));
     }
     replaceChildren(document.getElementById('banners'), banners);
 }
 
-function banner(kind, text, linkText, target) {
-    return el('div', {class: `banner banner-${kind}`}, el('span', {}, text), ' ',
+function banner(kind, iconName, text, linkText, target) {
+    return el('div', {class: `banner banner-${kind}`}, icon(iconName), el('span', {}, text),
         el('a', {href: `#${target}`}, linkText));
 }
 
@@ -111,5 +112,6 @@ export async function refreshStatus() {
     return lastStatus;
 }
 
+activity.setUpDialog();
 window.addEventListener('hashchange', render);
 refreshStatus().then(render);
