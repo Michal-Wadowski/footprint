@@ -11,6 +11,9 @@ import java.util.Optional;
 /**
  * @param sportType        Strava's sport type (Run, Walk, Ride, ...), the same for both sources
  * @param utcOffsetSeconds offset of the local time at the start
+ * @param distanceMeters   measured on the corrected route, if there is one
+ * @param movingSeconds    measured on the corrected route, if there is one
+ * @param gpsCorrection    the recorded values, when the route was corrected
  * @param calories         computed by the app, never Strava's value
  */
 @Serdeable
@@ -29,6 +32,7 @@ public record Activity(long id,
                        Optional<Integer> averageHeartRate,
                        Optional<Integer> maxHeartRate,
                        boolean hasRoute,
+                       Optional<GpsCorrection> gpsCorrection,
                        ActivitySource source,
                        Optional<Calories> calories) {
 
@@ -45,6 +49,6 @@ public record Activity(long id,
 
     public Activity withCalories(Calories computed) {
         return new Activity(id, name, description, sportType, startTime, utcOffsetSeconds, distanceMeters, movingSeconds, elapsedSeconds,
-                elevationGainMeters, trainer, commute, averageHeartRate, maxHeartRate, hasRoute, source, Optional.of(computed));
+                elevationGainMeters, trainer, commute, averageHeartRate, maxHeartRate, hasRoute, gpsCorrection, source, Optional.of(computed));
     }
 }

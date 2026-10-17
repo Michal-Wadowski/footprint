@@ -2,6 +2,7 @@ package ddns.wadosm.footprint.api;
 
 import ddns.wadosm.footprint.activity.Activity;
 import ddns.wadosm.footprint.activity.ActivitySource;
+import ddns.wadosm.footprint.activity.GpsCorrection;
 import ddns.wadosm.footprint.calories.Calories;
 import io.micronaut.serde.annotation.Serdeable;
 
@@ -28,6 +29,7 @@ public record ActivityDto(long id,
                           Optional<Integer> averageHeartRate,
                           Optional<Integer> maxHeartRate,
                           boolean hasRoute,
+                          Optional<GpsCorrection> gpsCorrection,
                           ActivitySource source,
                           Optional<Calories> calories,
                           String stravaUrl) {
@@ -39,6 +41,6 @@ public record ActivityDto(long id,
                 activity.startTime().atOffset(ZoneOffset.ofTotalSeconds(activity.utcOffsetSeconds())).toLocalDateTime(),
                 activity.distanceMeters(), activity.movingSeconds(), activity.elapsedSeconds(), activity.elevationGainMeters(),
                 activity.movingSpeed(), activity.trainer(), activity.commute(), activity.averageHeartRate(), activity.maxHeartRate(),
-                activity.hasRoute(), activity.source(), activity.calories(), STRAVA_ACTIVITY + activity.id());
+                activity.hasRoute(), activity.gpsCorrection(), activity.source(), activity.calories(), STRAVA_ACTIVITY + activity.id());
     }
 }

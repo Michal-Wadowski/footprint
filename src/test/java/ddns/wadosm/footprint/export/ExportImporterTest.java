@@ -114,7 +114,7 @@ class ExportImporterTest {
     @Test
     void activities_mirrored_from_strava_are_kept_and_reimport_is_idempotent() throws IOException {
         Activity mirrored = new Activity(20596922729L, "z Stravy", "", "Walk", NOW, 0, 1, 1, 1, Optional.empty(), false, false,
-                Optional.empty(), Optional.empty(), true, ActivitySource.STRAVA, Optional.empty());
+                Optional.empty(), Optional.empty(), true, Optional.empty(), ActivitySource.STRAVA, Optional.empty());
         store.save(List.of(new ActivityBundle(mirrored, Optional.empty(), List.of())));
         Path zip = zip(allTracks());
 

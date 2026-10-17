@@ -103,6 +103,37 @@ To tweak:
 
 Then `./deploy/deploy-minipc.sh`; calories are recomputed when the app starts.
 
+## GPS errors and smoothing
+
+Recorded routes have jumps, slow drifts, stretches recorded in a vehicle after the activity had ended, zigzag noise,
+and GPS wander while standing (a phone left indoors "walks" around for an hour). Every route is corrected: in the sync,
+in the export import, and on "Parsuj ponownie" (Import page) for everything already stored. The raw streams and GPX
+stay untouched in the database. The steps are in
+[`src/main/java/ddns/wadosm/footprint/activity`](src/main/java/ddns/wadosm/footprint/activity):
+
+1. **`GpsFilter`** drops impossible points. It keeps the largest set of points in which each one is reachable from the
+   previous kept one at a maximum speed plus 5 m: twice the activity's own average moving speed, within the sport's
+   bounds (Walk/Hike 3.5–4 m/s, Run 4.5–8, Ride 10–25, Canoeing 3–6, other types 5–15). A point no recent point can
+   reach may start a new piece of the route at a cost of 30 points, so a long genuine relocation survives but a short
+   excursion that has to jump back is dropped. After a 5-minute pause any position is allowed. A second pass catches
+   a phone that "runs on" while you wait (at a crossing) and then snaps back: a link longer than 20 m and faster than
+   twice your pace is the snap, and everything since the point nearest to where it lands (up to 60 s back) goes, if
+   it strayed more than 20 m.
+2. **`GpsNoise`** estimates the GPS noise at each point from how far it lies from the line between its neighbours
+   (rolling median, at least 3 m).
+3. **`StandingDetector`** marks where the athlete stood. A two-state hidden Markov model over the net speed around each
+   point (mean position 8 s after minus 8 s before) is decoded with Viterbi; switching state costs, so flickers are
+   ignored. "Moving" expects the activity's own average speed. Positions confined to a 25 m radius of gyration for
+   ±150 s also count as standing, which catches indoor wander that hops like walking. Each stand collapses to its
+   median point: no distance.
+4. **`ConstantVelocityFit`** replaces each moving stretch with straight legs at constant speed: optimal change-point
+   detection (PELT), weighted least squares with the noise of step 2, a penalty of 20 per leg. Legs slower than
+   0.3 m/s count as standing. Legs meet at shared points; a leg next to a stand starts or ends at it.
+5. The distance and moving time are measured on the result, without pause gaps. They never exceed Strava's own
+   values. Speed and calories follow them.
+
+The activity window shows what was removed and Strava's recorded distance and moving time.
+
 ## Sync, errors and notifications
 
 - Scheduled every 6 h ± 30 min (Settings). The job checks every 5 minutes whether a run is due. Scheduled and manual

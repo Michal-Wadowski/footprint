@@ -14,6 +14,8 @@ const METERS_PER_KM = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 const MS_TO_KMH = 3.6;
+// The same as StandingDetector.PAUSE_SECONDS on the server
+const PAUSE_SECONDS = 300;
 const DATE_TIME = new Intl.DateTimeFormat('pl-PL', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'});
 const DATE = new Intl.DateTimeFormat('pl-PL', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'});
 const KM = new Intl.NumberFormat('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -102,18 +104,25 @@ function parseLocal(local) {
 
 /**
  * Splits a route into consecutive visible/hidden parts for drawing. Neighbouring parts share their boundary point so the
- * line has no gaps.
+ * line has no gaps, except across a pause of 5 minutes or more, which gets its own two-point part marked {@code pause}.
  */
 export function routeSegments(route) {
     const latitude = route.latitude ?? [];
     const longitude = route.longitude ?? [];
     const hidden = route.hidden ?? [];
+    const time = route.time ?? [];
     const segments = [];
     for (let index = 0; index < latitude.length; index++) {
         const isHidden = Boolean(hidden[index]);
         const point = [latitude[index], longitude[index]];
+        if (index > 0 && time[index] - time[index - 1] >= PAUSE_SECONDS) {
+            // Where the athlete went during a pause is unknown: a separate thin line, and the route starts anew
+            segments.push({hidden: false, pause: true, points: [[latitude[index - 1], longitude[index - 1]], point]});
+            segments.push({hidden: isHidden, points: [point]});
+            continue;
+        }
         const current = segments.at(-1);
-        if (current && current.hidden === isHidden) {
+        if (current && !current.pause && current.hidden === isHidden) {
             current.points.push(point);
         } else {
             if (current) {

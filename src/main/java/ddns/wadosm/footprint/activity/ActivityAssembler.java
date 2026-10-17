@@ -12,7 +12,8 @@ import java.util.Optional;
 
 /**
  * Builds the same model from both sources (docs/research.md §8): summary values from "My Activities" or the export
- * CSV, the route and heart rate from the streams or the GPX. Calories are added later, from the settings.
+ * CSV, the route and heart rate from the streams or the GPX. The route is corrected ({@link CorrectedRoute}) and the
+ * distance and moving time measured on it. Calories are added later, from the settings.
  */
 public final class ActivityAssembler {
 
@@ -20,25 +21,33 @@ public final class ActivityAssembler {
     }
 
     public static Assembled fromStrava(ListedActivity listed, Optional<ActivityStreams> streams) {
-        Optional<Route> route = streams.map(series -> new Route(listed.id(), series.latitude(), series.longitude(), series.hidden(),
-                series.time(), series.distance(), series.altitude(), series.heartRate(), series.cadence()));
+        Optional<CorrectedRoute> corrected = streams.map(series -> CorrectedRoute.of(new Route(listed.id(), series.latitude(),
+                series.longitude(), series.hidden(), series.time(), series.distance(), series.altitude(), series.heartRate(), series.cadence()),
+                listed.sportType(), listed.distanceMeters(), listed.movingSeconds()));
+        Optional<Route> route = corrected.map(CorrectedRoute::route);
         Activity activity = new Activity(listed.id(), listed.name(), listed.description(), listed.sportType(), listed.startTime(),
-                listed.utcOffsetSeconds(), listed.distanceMeters(), listed.movingSeconds(), listed.elapsedSeconds(),
+                listed.utcOffsetSeconds(), corrected.map(CorrectedRoute::distanceMeters).orElse(listed.distanceMeters()),
+                corrected.map(CorrectedRoute::movingSeconds).orElse(listed.movingSeconds()), listed.elapsedSeconds(),
                 listed.elevationGainMeters(), listed.trainer(), listed.commute(),
                 route.flatMap(series -> HeartRateStats.average(series.heartRate(), series.time())),
                 route.flatMap(series -> HeartRateStats.max(series.heartRate())),
-                route.filter(Route::hasPositions).isPresent(), ActivitySource.STRAVA, Optional.empty());
+                route.filter(Route::hasPositions).isPresent(), corrected.flatMap(CorrectedRoute::correction), ActivitySource.STRAVA,
+                Optional.empty());
         return new Assembled(activity, route);
     }
 
     /**
-     * Values listed by "My Activities" replace the stored ones; route, heart rate and calories are kept.
+     * Values listed by "My Activities" replace the stored ones; route, heart rate and calories are kept. Distance and moving
+     * time measured on a corrected route are kept too; the listed ones become the recorded values.
      */
     public static Activity withListedValues(Activity stored, ListedActivity listed) {
+        Optional<GpsCorrection> correction = stored.gpsCorrection()
+                .map(previous -> new GpsCorrection(previous.removedPoints(), listed.distanceMeters(), listed.movingSeconds()));
         return new Activity(stored.id(), listed.name(), listed.description(), listed.sportType(), listed.startTime(),
-                listed.utcOffsetSeconds(), listed.distanceMeters(), listed.movingSeconds(), listed.elapsedSeconds(),
+                listed.utcOffsetSeconds(), correction.isPresent() ? stored.distanceMeters() : listed.distanceMeters(),
+                correction.isPresent() ? stored.movingSeconds() : listed.movingSeconds(), listed.elapsedSeconds(),
                 listed.elevationGainMeters(), listed.trainer(), listed.commute(), stored.averageHeartRate(), stored.maxHeartRate(),
-                stored.hasRoute(), stored.source(), stored.calories());
+                stored.hasRoute(), correction, stored.source(), stored.calories());
     }
 
     public static boolean listedValuesDiffer(Activity stored, ListedActivity listed) {
@@ -46,14 +55,19 @@ public final class ActivityAssembler {
     }
 
     public static Assembled fromExport(ExportedActivity exported, Optional<GpxTrack> track, ZoneId zone) {
-        Optional<Route> route = track.filter(points -> !points.latitude().isEmpty()).map(points -> route(exported.id(), points));
+        Optional<CorrectedRoute> corrected = track.filter(points -> !points.latitude().isEmpty())
+                .map(points -> CorrectedRoute.of(route(exported.id(), points), exported.sportType(), exported.distanceMeters(),
+                        exported.movingSeconds()));
+        Optional<Route> route = corrected.map(CorrectedRoute::route);
         int offset = zone.getRules().getOffset(exported.startTime()).getTotalSeconds();
         Optional<Integer> averageHeartRate = exported.averageHeartRate()
                 .or(() -> route.flatMap(series -> HeartRateStats.average(series.heartRate(), series.time())));
         Optional<Integer> maxHeartRate = exported.maxHeartRate().or(() -> route.flatMap(series -> HeartRateStats.max(series.heartRate())));
         Activity activity = new Activity(exported.id(), exported.name(), exported.description(), exported.sportType(), exported.startTime(),
-                offset, exported.distanceMeters(), exported.movingSeconds(), exported.elapsedSeconds(), exported.elevationGainMeters(),
-                false, exported.commute(), averageHeartRate, maxHeartRate, route.isPresent(), ActivitySource.EXPORT, Optional.empty());
+                offset, corrected.map(CorrectedRoute::distanceMeters).orElse(exported.distanceMeters()),
+                corrected.map(CorrectedRoute::movingSeconds).orElse(exported.movingSeconds()), exported.elapsedSeconds(),
+                exported.elevationGainMeters(), false, exported.commute(), averageHeartRate, maxHeartRate, route.isPresent(),
+                corrected.flatMap(CorrectedRoute::correction), ActivitySource.EXPORT, Optional.empty());
         return new Assembled(activity, route);
     }
 

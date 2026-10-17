@@ -103,7 +103,7 @@ class SyncServiceTest {
         Activity run = store.find(RUN_ID).orElseThrow();
         assertThat(run.name()).isEqualTo("Popołudniowy bieg");
         assertThat(run.hasRoute()).isTrue();
-        assertThat(store.route(RUN_ID).orElseThrow().hidden()).startsWith(true);
+        assertThat(store.route(RUN_ID).orElseThrow().hidden()).contains(true, false);
         assertThat(store.payloads(RUN_ID)).extracting(RawPayload::kind).containsExactlyInAnyOrder(PayloadKind.STRAVA_LIST_ITEM,
                 PayloadKind.STRAVA_PAGE, PayloadKind.STRAVA_STREAMS_LATLNG, PayloadKind.STRAVA_STREAMS_OTHER);
     }

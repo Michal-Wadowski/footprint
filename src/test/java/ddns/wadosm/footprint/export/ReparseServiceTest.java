@@ -104,7 +104,7 @@ class ReparseServiceTest {
     private static Activity renamed(Activity activity, String name) {
         return new Activity(activity.id(), name, activity.description(), activity.sportType(), activity.startTime(), activity.utcOffsetSeconds(),
                 activity.distanceMeters(), activity.movingSeconds(), activity.elapsedSeconds(), activity.elevationGainMeters(), activity.trainer(),
-                activity.commute(), activity.averageHeartRate(), activity.maxHeartRate(), activity.hasRoute(), activity.source(),
+                activity.commute(), activity.averageHeartRate(), activity.maxHeartRate(), activity.hasRoute(), activity.gpsCorrection(), activity.source(),
                 activity.calories());
     }
 }

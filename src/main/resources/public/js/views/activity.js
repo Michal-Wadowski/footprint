@@ -1,7 +1,7 @@
 import {fetchActivity, fetchRoute} from '../api.js';
 import {details, el, errorBox, replaceChildren} from '../dom.js';
 import {formatDistance, formatDuration, formatInteger, formatKcal, formatLocalDateTime, formatSpeed, methodLabel, sportLabel,
-    splitUnit} from '../format.js';
+    routeSegments, splitUnit} from '../format.js';
 import {icon} from '../icons.js';
 import {sportBadge} from './activities.js';
 import {drawRoute} from '../map.js';
@@ -96,6 +96,7 @@ function card(activity, route, map) {
         calories(activity.calories),
         route?.latitude?.length ? [map, legend(route)] : el('p', {class: 'empty'}, 'Ta aktywność nie ma trasy GPS.'),
         details([
+            ['Poprawka GPS', gpsCorrection(activity.gpsCorrection)],
             ['Źródło', activity.source === 'EXPORT' ? 'eksport danych Stravy' : 'strava.com (synchronizacja)'],
             ['Na Stravie', el('a', {href: activity.stravaUrl, target: '_blank', rel: 'noopener noreferrer', class: 'external'},
                 activity.stravaUrl, icon('external'))],
@@ -136,8 +137,19 @@ function splitKcal(text) {
     return [number, unit ? el('small', {}, ` ${unit}`) : null];
 }
 
+function gpsCorrection(correction) {
+    if (!correction) {
+        return null;
+    }
+    const removed = correction.removedPoints > 0
+        ? `usunięto ${formatInteger(correction.removedPoints)} błędnych punktów (skoki, dryf, jazda pojazdem), ` : '';
+    return `${removed}postoje bez ruchu, trasa wyprostowana; zapis Stravy: ${formatDistance(correction.recordedMeters)}, `
+        + `czas ruchu ${formatDuration(correction.recordedMovingSeconds)}`;
+}
+
 function legend(route) {
     return el('p', {class: 'legend'},
         el('span', {class: 'swatch visible'}), ' trasa',
-        route.hidden?.some(Boolean) ? [' ', el('span', {class: 'swatch hidden'}), ' część ukryta przed innymi (start/koniec, strefy prywatności)'] : null);
+        route.hidden?.some(Boolean) ? [' ', el('span', {class: 'swatch hidden'}), ' część ukryta przed innymi (start/koniec, strefy prywatności)'] : null,
+        routeSegments(route).some(segment => segment.pause) ? [' ', el('span', {class: 'swatch pause'}), ' przerwa w zapisie (5 min lub dłużej)'] : null);
 }

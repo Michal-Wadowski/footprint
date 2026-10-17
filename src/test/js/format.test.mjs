@@ -48,6 +48,16 @@ test('route splits into visible and hidden parts sharing boundary points', () =>
     ]);
 });
 
+test('a pause breaks the route and gets its own part', () => {
+    const route = {latitude: [1, 2, 3, 4], longitude: [10, 20, 30, 40], hidden: [false, false, false, false], time: [0, 1, 400, 401]};
+
+    assert.deepEqual(routeSegments(route), [
+        {hidden: false, points: [[1, 10], [2, 20]]},
+        {hidden: false, pause: true, points: [[2, 20], [3, 30]]},
+        {hidden: false, points: [[3, 30], [4, 40]]},
+    ]);
+});
+
 test('route without privacy flags is one visible part', () => {
     assert.deepEqual(routeSegments({latitude: [1, 2], longitude: [3, 4]}), [{hidden: false, points: [[1, 3], [2, 4]]}]);
 });

@@ -99,6 +99,6 @@ class CalorieCalculatorTest {
 
     private static Activity activity(String sportType, double meters, Optional<Integer> heartRate) {
         return new Activity(1, "a", "", sportType, ACTIVITY_DAY.atTime(12, 0).toInstant(ZoneOffset.UTC), 0, meters, HOUR, HOUR,
-                Optional.empty(), false, false, heartRate, heartRate, false, ActivitySource.STRAVA, Optional.empty());
+                Optional.empty(), false, false, heartRate, heartRate, false, Optional.empty(), ActivitySource.STRAVA, Optional.empty());
     }
 }
