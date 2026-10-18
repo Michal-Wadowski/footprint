@@ -42,7 +42,7 @@ public final class ActivityAssembler {
      */
     public static Activity withListedValues(Activity stored, ListedActivity listed) {
         Optional<GpsCorrection> correction = stored.gpsCorrection()
-                .map(previous -> new GpsCorrection(previous.removedPoints(), listed.distanceMeters(), listed.movingSeconds()));
+                .map(previous -> previous.withRecorded(listed.distanceMeters(), listed.movingSeconds()));
         return new Activity(stored.id(), listed.name(), listed.description(), listed.sportType(), listed.startTime(),
                 listed.utcOffsetSeconds(), correction.isPresent() ? stored.distanceMeters() : listed.distanceMeters(),
                 correction.isPresent() ? stored.movingSeconds() : listed.movingSeconds(), listed.elapsedSeconds(),

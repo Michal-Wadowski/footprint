@@ -3,6 +3,7 @@ package ddns.wadosm.footprint.activity;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -12,15 +13,21 @@ import java.util.Optional;
  *     <li>{@link StandingDetector} finds where the athlete stood; each stand becomes one point (the median of its
  *     positions), so GPS wander while standing adds no distance.</li>
  *     <li>Between stands, {@link ConstantVelocityFit} replaces the zigzag with straight legs at constant speed. Legs
- *     slower than {@link #STANDING_SPEED} count as standing too. Neighbouring legs meet at their common point, and a
- *     leg next to a stand starts or ends at it.</li>
+ *     slower than the sport's auto-pause speed count as standing too, so crawling on a bike is a stop, not a ride.
+ *     Neighbouring legs meet at their common point, and a leg next to a stand starts or ends at it.</li>
  * </ol>
- * Distance and moving time are measured on the result, without the gaps of pauses. Every point keeps its index, time
- * and other series.
+ * Distance and moving time are measured on the result, without the gaps of pauses; stands of
+ * {@link #MIN_STOP_SECONDS} or longer are listed as stops. Every point keeps its index, time and other series.
  */
 public final class GpsSmoothing {
 
-    private static final double STANDING_SPEED = 0.3;
+    private static final Map<String, Double> STANDING_SPEED_BY_SPORT = Map.of(
+            "Ride", 1.0,
+            "MountainBikeRide", 1.0,
+            "GravelRide", 1.0,
+            "EBikeRide", 1.0);
+    private static final double DEFAULT_STANDING_SPEED = 0.3;
+    static final int MIN_STOP_SECONDS = 60;
     private static final double METERS_PER_RADIAN = 6_371_000;
     private static final int MIN_LEG_POINTS = 3;
 
@@ -30,7 +37,7 @@ public final class GpsSmoothing {
     /**
      * @param movingSpeed the activity's usual speed while moving, m/s
      */
-    public static Optional<Smoothed> smooth(Route route, double movingSpeed) {
+    public static Optional<Smoothed> smooth(Route route, String sportType, double movingSpeed) {
         int points = route.latitude().size();
         if (points < 2 || route.time().size() != points || movingSpeed <= 0) {
             return Optional.empty();
@@ -48,7 +55,8 @@ public final class GpsSmoothing {
         double[] smoothX = x.clone();
         double[] smoothY = y.clone();
         collapseStands(standing, x, y, smoothX, smoothY);
-        straightenMoves(time, standing, x, y, sigma, smoothX, smoothY);
+        double standingSpeed = STANDING_SPEED_BY_SPORT.getOrDefault(sportType, DEFAULT_STANDING_SPEED);
+        straightenMoves(time, standing, x, y, sigma, standingSpeed, smoothX, smoothY);
 
         List<Double> latitude = new ArrayList<>(points);
         List<Double> longitude = new ArrayList<>(points);
@@ -70,7 +78,26 @@ public final class GpsSmoothing {
         }
         Route smoothed = new Route(route.activityId(), latitude, longitude, route.hidden(), route.time(), distance, route.altitude(),
                 route.heartRate(), route.cadence());
-        return Optional.of(new Smoothed(smoothed, meters, movingSeconds));
+        return Optional.of(new Smoothed(smoothed, meters, movingSeconds, stops(time, standing, latitude, longitude)));
+    }
+
+    // A stop ends at a pause too, like moving time
+    private static List<RouteStop> stops(int[] time, boolean[] standing, List<Double> latitude, List<Double> longitude) {
+        List<RouteStop> stops = new ArrayList<>();
+        int start = 0;
+        while (start < time.length) {
+            int end = start;
+            while (end + 1 < time.length && standing[start] && standing[end + 1] && time[end + 1] - time[end] < StandingDetector.PAUSE_SECONDS) {
+                end++;
+            }
+            int seconds = time[end] - time[start];
+            if (standing[start] && seconds >= MIN_STOP_SECONDS) {
+                int middle = (start + end) / 2;
+                stops.add(new RouteStop(time[start], seconds, latitude.get(middle), longitude.get(middle)));
+            }
+            start = end + 1;
+        }
+        return stops;
     }
 
     private static void collapseStands(boolean[] standing, double[] x, double[] y, double[] smoothX, double[] smoothY) {
@@ -88,8 +115,8 @@ public final class GpsSmoothing {
     }
 
     // Moving stretches end at a stand or at a pause, after which the athlete may be anywhere
-    private static void straightenMoves(int[] time, boolean[] standing, double[] x, double[] y, double[] sigma, double[] smoothX,
-                                        double[] smoothY) {
+    private static void straightenMoves(int[] time, boolean[] standing, double[] x, double[] y, double[] sigma, double standingSpeed,
+                                        double[] smoothX, double[] smoothY) {
         int start = 0;
         while (start < standing.length) {
             if (standing[start]) {
@@ -105,14 +132,14 @@ public final class GpsSmoothing {
             double[] first = standBefore ? new double[]{smoothX[start - 1], smoothY[start - 1]} : null;
             double[] last = standAfter ? new double[]{smoothX[end + 1], smoothY[end + 1]} : null;
             if (end + 1 - start >= MIN_LEG_POINTS) {
-                straighten(time, x, y, sigma, start, end + 1, first, last, standing, smoothX, smoothY);
+                straighten(time, x, y, sigma, standingSpeed, start, end + 1, first, last, standing, smoothX, smoothY);
             }
             start = end + 1;
         }
     }
 
-    private static void straighten(int[] time, double[] x, double[] y, double[] sigma, int from, int to, double[] first, double[] last,
-                                   boolean[] standing, double[] smoothX, double[] smoothY) {
+    private static void straighten(int[] time, double[] x, double[] y, double[] sigma, double standingSpeed, int from, int to,
+                                   double[] first, double[] last, boolean[] standing, double[] smoothX, double[] smoothY) {
         List<ConstantVelocityFit.Leg> legs = ConstantVelocityFit.legs(time, x, y, sigma, from, to);
         // Knots: (seconds from the stretch's start, x, y), joining consecutive legs
         List<double[]> knots = new ArrayList<>();
@@ -122,9 +149,9 @@ public final class GpsSmoothing {
             ConstantVelocityFit.Leg leg = legs.get(index);
             ConstantVelocityFit.Leg next = legs.get(index + 1);
             double seconds = (leg.endTime() + next.startTime()) / 2;
-            if (slow(leg)) {
+            if (leg.speed() < standingSpeed) {
                 knots.add(new double[]{seconds, mean(x, from + leg.start(), from + leg.end()), mean(y, from + leg.start(), from + leg.end())});
-            } else if (slow(next)) {
+            } else if (next.speed() < standingSpeed) {
                 knots.add(new double[]{seconds, mean(x, from + next.start(), from + next.end()), mean(y, from + next.start(), from + next.end())});
             } else {
                 knots.add(new double[]{seconds, (leg.xAt(seconds) + next.xAt(seconds)) / 2, (leg.yAt(seconds) + next.yAt(seconds)) / 2});
@@ -145,11 +172,7 @@ public final class GpsSmoothing {
             smoothX[index] = a[1] + (b[1] - a[1]) * share;
             smoothY[index] = a[2] + (b[2] - a[2]) * share;
         }
-        legs.stream().filter(GpsSmoothing::slow).forEach(leg -> Arrays.fill(standing, from + leg.start(), from + leg.end(), true));
-    }
-
-    private static boolean slow(ConstantVelocityFit.Leg leg) {
-        return leg.speed() < STANDING_SPEED;
+        legs.stream().filter(leg -> leg.speed() < standingSpeed).forEach(leg -> Arrays.fill(standing, from + leg.start(), from + leg.end(), true));
     }
 
     private static double[] point(ConstantVelocityFit.Leg leg, double seconds) {
@@ -177,7 +200,8 @@ public final class GpsSmoothing {
     /**
      * @param meters        length of the smoothed route
      * @param movingSeconds time not spent standing or paused
+     * @param stops         stands of {@link #MIN_STOP_SECONDS} or longer
      */
-    public record Smoothed(Route route, double meters, int movingSeconds) {
+    public record Smoothed(Route route, double meters, int movingSeconds, List<RouteStop> stops) {
     }
 }

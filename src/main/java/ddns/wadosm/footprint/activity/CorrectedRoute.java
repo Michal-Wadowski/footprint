@@ -12,10 +12,11 @@ record CorrectedRoute(Route route, double distanceMeters, int movingSeconds, Opt
     static CorrectedRoute of(Route recorded, String sportType, double recordedMeters, int recordedMovingSeconds) {
         double movingSpeed = recordedMovingSeconds > 0 ? recordedMeters / recordedMovingSeconds : 0;
         GpsFilter.Filtered filtered = GpsFilter.filter(recorded, sportType, movingSpeed);
-        return GpsSmoothing.smooth(filtered.route(), movingSpeed)
+        return GpsSmoothing.smooth(filtered.route(), sportType, movingSpeed)
                 .map(smoothed -> new CorrectedRoute(smoothed.route(), Math.min(recordedMeters, smoothed.meters()),
                         Math.min(recordedMovingSeconds, smoothed.movingSeconds()),
-                        Optional.of(new GpsCorrection(filtered.removedPoints(), recordedMeters, recordedMovingSeconds))))
+                        Optional.of(new GpsCorrection(filtered.removedPoints(), recordedMeters, recordedMovingSeconds,
+                                smoothed.stops()))))
                 .orElseGet(() -> new CorrectedRoute(filtered.route(), recordedMeters, recordedMovingSeconds, Optional.empty()));
     }
 }

@@ -21,6 +21,12 @@ class GpsSmoothingTest {
     private static final double SHARE_TOLERANCE = 0.03;
     private static final long SEED = 42;
     private static final int STANDING_EDGE_SECONDS = 10;
+    private static final String WALK = "Walk";
+    private static final String RIDE = "Ride";
+    private static final double RIDING_SPEED = 5;
+    private static final double CRAWLING_SPEED = 0.6;
+    private static final int STOP_TOLERANCE_SECONDS = 15;
+    private static final double STOP_TOLERANCE_METERS = 5;
 
     private final Random random = new Random(SEED);
 
@@ -29,7 +35,7 @@ class GpsSmoothingTest {
         Track track = new Track();
         track.stand(120, GPS_JITTER_METERS);
 
-        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALKING_SPEED).orElseThrow();
+        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALK, WALKING_SPEED).orElseThrow();
 
         // A few edge points may still count as moving; the jitter itself is gone
         assertThat(smoothed.meters()).isLessThan(GPS_JITTER_METERS);
@@ -43,7 +49,7 @@ class GpsSmoothingTest {
         double walked = 599 * WALKING_SPEED;
         assertThat(track.route().distance().getLast()).isGreaterThan(walked * 2);
 
-        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALKING_SPEED).orElseThrow();
+        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALK, WALKING_SPEED).orElseThrow();
 
         assertThat(smoothed.meters()).isCloseTo(walked, within(walked * SHARE_TOLERANCE));
         assertThat(smoothed.movingSeconds()).isEqualTo(599);
@@ -56,7 +62,7 @@ class GpsSmoothingTest {
         track.walk(300, Math.PI / 2, GPS_JITTER_METERS);
         double walked = 599 * WALKING_SPEED;
 
-        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALKING_SPEED).orElseThrow();
+        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALK, WALKING_SPEED).orElseThrow();
 
         assertThat(smoothed.meters()).isCloseTo(walked, within(walked * SHARE_TOLERANCE));
     }
@@ -69,10 +75,43 @@ class GpsSmoothingTest {
         track.walk(300, Math.PI, GPS_JITTER_METERS);
         double walked = 600 * WALKING_SPEED;
 
-        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALKING_SPEED).orElseThrow();
+        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALK, WALKING_SPEED).orElseThrow();
 
         assertThat(smoothed.meters()).isCloseTo(walked, within(walked * SHARE_TOLERANCE * 2));
         assertThat(smoothed.movingSeconds()).isBetween(550, 800);
+    }
+
+    @Test
+    void a_stand_of_a_minute_or_more_is_listed_as_a_stop_where_it_happened() {
+        Track track = new Track();
+        track.walk(300, 0, GPS_JITTER_METERS);
+        double standingNorth = track.trueY;
+        track.stand(180, GPS_JITTER_METERS);
+        track.walk(300, 0, GPS_JITTER_METERS);
+        track.stand(20, GPS_JITTER_METERS);
+        track.walk(300, 0, GPS_JITTER_METERS);
+
+        GpsSmoothing.Smoothed smoothed = GpsSmoothing.smooth(track.route(), WALK, WALKING_SPEED).orElseThrow();
+
+        assertThat(smoothed.stops()).singleElement().satisfies(stop -> {
+            assertThat(stop.seconds()).isCloseTo(180, within(STOP_TOLERANCE_SECONDS));
+            assertThat(stop.startSeconds()).isCloseTo(300, within(STOP_TOLERANCE_SECONDS));
+            assertThat((stop.latitude() - LATITUDE) * METERS_PER_DEGREE).isCloseTo(standingNorth, within(STOP_TOLERANCE_METERS));
+        });
+    }
+
+    @Test
+    void crawling_on_a_bike_counts_as_a_stop() {
+        Track track = new Track();
+        track.move(300, 0, RIDING_SPEED, GPS_JITTER_METERS);
+        track.move(120, 0, CRAWLING_SPEED, GPS_JITTER_METERS);
+        track.move(300, 0, RIDING_SPEED, GPS_JITTER_METERS);
+
+        GpsSmoothing.Smoothed riding = GpsSmoothing.smooth(track.route(), RIDE, RIDING_SPEED).orElseThrow();
+
+        assertThat(riding.stops()).singleElement()
+                .satisfies(stop -> assertThat(stop.seconds()).isCloseTo(120, within(STOP_TOLERANCE_SECONDS)));
+        assertThat(riding.movingSeconds()).isCloseTo(600, within(STOP_TOLERANCE_SECONDS));
     }
 
     @Test
@@ -81,7 +120,7 @@ class GpsSmoothingTest {
         track.walk(100, 0, GPS_JITTER_METERS);
         Route route = track.route();
 
-        Route smoothed = GpsSmoothing.smooth(route, WALKING_SPEED).orElseThrow().route();
+        Route smoothed = GpsSmoothing.smooth(route, WALK, WALKING_SPEED).orElseThrow().route();
 
         assertThat(smoothed.time()).isEqualTo(route.time());
         assertThat(smoothed.latitude()).hasSameSizeAs(route.latitude());
@@ -95,10 +134,14 @@ class GpsSmoothingTest {
         private double trueY;
 
         void walk(int seconds, double heading, double jitter) {
+            move(seconds, heading, WALKING_SPEED, jitter);
+        }
+
+        void move(int seconds, double heading, double speed, double jitter) {
             for (int second = 0; second < seconds; second++) {
                 if (!x.isEmpty()) {
-                    trueX += WALKING_SPEED * Math.sin(heading);
-                    trueY += WALKING_SPEED * Math.cos(heading);
+                    trueX += speed * Math.sin(heading);
+                    trueY += speed * Math.cos(heading);
                 }
                 add(jitter);
             }
