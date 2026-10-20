@@ -204,7 +204,8 @@ Redeploy after changes:
 ./deploy/deploy-minipc.sh
 ```
 
-It builds and tests the jar here, copies it with `deploy/Dockerfile` to `~/docker/footprint-build/` on minipc,
+It sends the sources git knows to redmi-node, builds and tests the jar there in a JDK container (the phone's
+`~/.m2` caches Maven's downloads), puts it with `deploy/Dockerfile` into `~/docker/footprint-build/` on minipc,
 rebuilds only `footprint-service`, reloads nginx and waits for `/health`.
 
 Set up once on minipc:

@@ -1,4 +1,4 @@
-# Runtime image only: the jar is built on the development machine (./mvnw package) and copied in by deploy-minipc.sh,
+# Runtime image only: the jar is built on redmi-node (./mvnw package) and copied in by deploy-minipc.sh,
 # so minipc never compiles. Java 25 matches the project's release level.
 FROM eclipse-temurin:25-jre
 
