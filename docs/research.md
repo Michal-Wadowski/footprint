@@ -8,8 +8,8 @@ Secrets are redacted; coordinates are masked. Anything not confirmed by those ca
 
 ## 1. Existing project and machine conventions
 
-Decision (2026-10-16): Footprint is a **separate application** in `/home/michal/IdeaProjects/footprint` that copies the
-stack and conventions of `dziennik` (`/home/michal/IdeaProjects/dziennik`), rather than a feature inside it. dziennik is
+Decision (2026-10-16): Footprint is a **separate application** in `/home/michal/IdeaProjects/minipc-projects/footprint` that copies the
+stack and conventions of `dziennik` (`/home/michal/IdeaProjects/minipc-projects/dziennik`), rather than a feature inside it. dziennik is
 Librus-specific; keeping them apart means a Strava block or a Strava-related bug can never affect the Librus sync, and
 each deploys on its own.
 
