@@ -214,4 +214,4 @@ Set up once on minipc:
   - Docker secrets `footprint.yml` (MongoDB URI with host `mongodb-service`) and `slack_token`, files in `~/.secrets/`,
     mode 600.
 - `~/docker/nginx.conf.d/routes.inc`: `location /footprint/` proxying to `http://footprint-service:8080/`.
-- `~/docker/welcome-service/index.html`: the Footprint card.
+- `~/docker/welcome-build/index.html (deployed from minipc-projects/welcome)`: the Footprint card.
