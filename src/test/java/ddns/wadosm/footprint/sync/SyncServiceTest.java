@@ -6,6 +6,7 @@ import ddns.wadosm.footprint.activity.Activity;
 import ddns.wadosm.footprint.activity.ActivityAssembler;
 import ddns.wadosm.footprint.activity.PayloadKind;
 import ddns.wadosm.footprint.activity.RawPayload;
+import ddns.wadosm.footprint.activity.Route;
 import ddns.wadosm.footprint.calories.CalorieService;
 import ddns.wadosm.footprint.store.ActivityBundle;
 import ddns.wadosm.footprint.store.InMemoryActivityStore;
@@ -45,6 +46,7 @@ import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -58,6 +60,9 @@ class SyncServiceTest {
     private static final String RUN_LATLNG = "/activities/" + RUN_ID + "/streams?stream_types%5B%5D=resting&stream_types%5B%5D=latlng";
     private static final String RUN_OTHER = "/activities/" + RUN_ID + "/streams?stream_types%5B%5D=resting&stream_types%5B%5D=altitude";
     private static final int PAGE_SIZE = 20;
+    private static final double CROP_METERS = 350;
+    private static final int CROP_SECONDS = 120;
+    private static final int UNCROPPED_TIME_FACTOR = 2;
 
     @Mock
     StravaRun run;
@@ -135,6 +140,66 @@ class SyncServiceTest {
     }
 
     @Test
+    void cropped_activity_is_refetched_with_its_route() {
+        storeAllListedExcept();
+        Activity stored = store.find(RUN_ID).orElseThrow();
+        store.update(List.of(ActivityAssembler.withListedValues(stored, cropped(listed.getFirst()))));
+        stubRunActivity();
+
+        SyncResult result = service(5, 3).sync(run);
+
+        assertThat(result.updated()).isEqualTo(1);
+        assertThat(result.added()).isZero();
+        assertThat(store.find(RUN_ID).orElseThrow().elapsedSeconds()).isEqualTo(listed.getFirst().elapsedSeconds());
+        assertThat(store.route(RUN_ID)).isPresent();
+        verify(run).page(eq("/activities/" + RUN_ID), anyString());
+    }
+
+    @Test
+    void activity_whose_route_outlasts_the_cropped_elapsed_time_is_refetched() {
+        storeAllListedExcept(RUN_ID);
+        stubRunActivity();
+        service(5, 3).sync(run);
+        Route route = store.route(RUN_ID).orElseThrow();
+        Route uncropped = new Route(RUN_ID, route.latitude(), route.longitude(), route.hidden(),
+                route.time().stream().map(second -> second * UNCROPPED_TIME_FACTOR).toList(), route.distance(), route.altitude(),
+                route.heartRate(), route.cadence());
+        store.save(List.of(new ActivityBundle(store.find(RUN_ID).orElseThrow(), Optional.of(uncropped), List.of())));
+
+        SyncResult result = service(5, 3).sync(run);
+
+        assertThat(result.updated()).isEqualTo(1);
+        assertThat(store.route(RUN_ID)).contains(route);
+        verify(run, times(2)).page(eq("/activities/" + RUN_ID), anyString());
+    }
+
+    @Test
+    void route_spanning_the_elapsed_time_is_not_refetched() {
+        storeAllListedExcept(RUN_ID);
+        stubRunActivity();
+        service(5, 3).sync(run);
+
+        SyncResult result = service(5, 3).sync(run);
+
+        assertThat(result.updated()).isZero();
+        verify(run, times(1)).page(eq("/activities/" + RUN_ID), anyString());
+    }
+
+    @Test
+    void cropped_activity_over_the_limit_is_left_unchanged_for_the_next_run() {
+        storeAllListedExcept();
+        Activity stored = store.find(RUN_ID).orElseThrow();
+        Activity before = ActivityAssembler.withListedValues(stored, cropped(listed.getFirst()));
+        store.update(List.of(before));
+
+        SyncResult result = service(0, 3).sync(run);
+
+        assertThat(result.pending()).isEqualTo(1);
+        assertThat(store.find(RUN_ID)).contains(before);
+        verify(run, never()).page(startsWith("/activities/"), anyString());
+    }
+
+    @Test
     void next_list_page_is_fetched_only_while_every_listed_activity_is_new() {
         when(run.json(startsWith("/athlete/training_activities"), anyString(), eq(TOKEN)))
                 .thenReturn(LIST_PAGE_1, LIST_PAGE_1.replace("\"page\":1", "\"page\":2"));
@@ -206,6 +271,13 @@ class SyncServiceTest {
                 activity.utcOffsetSeconds(), activity.distanceMeters(), activity.movingSeconds(), activity.elapsedSeconds(),
                 activity.elevationGainMeters(), activity.hasLatlng(), activity.trainer(), activity.commute(), activity.privateActivity(),
                 activity.visibility());
+    }
+
+    private static ListedActivity cropped(ListedActivity activity) {
+        return new ListedActivity(activity.id(), activity.name(), activity.description(), activity.sportType(), activity.startTime(),
+                activity.utcOffsetSeconds(), activity.distanceMeters() + CROP_METERS, activity.movingSeconds() + CROP_SECONDS,
+                activity.elapsedSeconds() + CROP_SECONDS, activity.elevationGainMeters(), activity.hasLatlng(), activity.trainer(),
+                activity.commute(), activity.privateActivity(), activity.visibility());
     }
 
     private SyncService service(int maxNewPerRun, int maxListPages) {

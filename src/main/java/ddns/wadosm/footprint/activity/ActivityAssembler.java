@@ -54,6 +54,17 @@ public final class ActivityAssembler {
         return !withListedValues(stored, listed).equals(stored);
     }
 
+    /**
+     * The track itself changed on Strava (cropped, trimmed): the stored route and the values measured on it are stale.
+     * Compared with the recorded values, as the stored distance and moving time may be measured on the corrected route.
+     */
+    public static boolean trackDiffers(Activity stored, ListedActivity listed) {
+        double recordedMeters = stored.gpsCorrection().map(GpsCorrection::recordedMeters).orElse(stored.distanceMeters());
+        int recordedMovingSeconds = stored.gpsCorrection().map(GpsCorrection::recordedMovingSeconds).orElse(stored.movingSeconds());
+        return !stored.startTime().equals(listed.startTime()) || recordedMeters != listed.distanceMeters()
+                || recordedMovingSeconds != listed.movingSeconds() || stored.elapsedSeconds() != listed.elapsedSeconds();
+    }
+
     public static Assembled fromExport(ExportedActivity exported, Optional<GpxTrack> track, ZoneId zone) {
         Optional<CorrectedRoute> corrected = track.filter(points -> !points.latitude().isEmpty())
                 .map(points -> CorrectedRoute.of(route(exported.id(), points), exported.sportType(), exported.distanceMeters(),

@@ -61,6 +61,8 @@ public class MongoActivityStore implements ActivityStore {
     private static final String COUNT = "count";
     private static final String CALORIES_FIELD = DATA + ".calories";
     private static final String PAYLOAD_ID_SEPARATOR = ":";
+    private static final String ROUTE_TIME = DATA + ".time";
+    private static final String SPAN = "span";
 
     private final MongoCollection<Document> activities;
     private final MongoCollection<Document> routes;
@@ -124,6 +126,18 @@ public class MongoActivityStore implements ActivityStore {
     public Optional<Route> route(long activityId) {
         return Optional.ofNullable(routes.find(Filters.eq(ID, activityId)).first())
                 .map(document -> codec.read(document.get(DATA, Document.class), Route.class));
+    }
+
+    @Override
+    public Map<Long, Integer> routeSpans(Collection<Long> activityIds) {
+        return routes.aggregate(List.of(
+                        Aggregates.match(Filters.in(ID, activityIds)),
+                        Aggregates.project(new Document(SPAN, new Document("$subtract", List.of(
+                                new Document("$arrayElemAt", List.of("$" + ROUTE_TIME, -1)),
+                                new Document("$arrayElemAt", List.of("$" + ROUTE_TIME, 0))))))))
+                .into(new ArrayList<>()).stream()
+                .filter(document -> document.get(SPAN) != null)
+                .collect(Collectors.toMap(document -> document.getLong(ID), document -> ((Number) document.get(SPAN)).intValue()));
     }
 
     @Override

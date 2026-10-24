@@ -27,6 +27,11 @@ public interface ActivityStore {
     List<RawPayload> payloads(long activityId);
 
     /**
+     * Seconds from the first to the last point of each stored route, without reading the routes themselves.
+     */
+    Map<Long, Integer> routeSpans(Collection<Long> activityIds);
+
+    /**
      * Upserts activities with their routes and payloads (by Strava id, so writing again never duplicates).
      */
     void save(List<ActivityBundle> bundles);

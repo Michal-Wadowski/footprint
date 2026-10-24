@@ -316,8 +316,9 @@ Per run, strictly sequential, random 3–8 s pause between requests, hard cap 20
 
 1. `GET /athlete/training` (navigation) → assert logged in as athlete 82817124, take CSRF token.
 2. `GET /athlete/training_activities` page 1 → compare with the store:
-   - unknown id → **new**; known id with changed list fields (name, description, type, distance, times) → **changed**
-     (updated from the list alone, no detail fetch);
+   - unknown id → **new**; known id with changed list fields (name, description, type) → **changed**
+     (updated from the list alone, no detail fetch); known id with a changed start, distance or times → track **cropped**
+     on Strava, refetched like a new one (step 3, within the same per-run limit);
    - fetch page 2 (max 3 pages) only if every activity on the current page was new.
 3. For each new activity, oldest first, max 5 per run: `GET /activities/{id}` → 2 streams XHRs.
 

@@ -63,6 +63,14 @@ public class InMemoryActivityStore implements ActivityStore {
     }
 
     @Override
+    public Map<Long, Integer> routeSpans(Collection<Long> activityIds) {
+        return activityIds.stream()
+                .map(routes::get)
+                .filter(route -> route != null && !route.time().isEmpty())
+                .collect(Collectors.toMap(Route::activityId, route -> route.time().getLast() - route.time().getFirst()));
+    }
+
+    @Override
     public List<RawPayload> payloads(long activityId) {
         return payloads.values().stream().filter(payload -> payload.activityId() == activityId).toList();
     }
