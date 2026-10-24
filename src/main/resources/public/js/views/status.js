@@ -78,13 +78,13 @@ export async function render(container, {refreshStatus}) {
         el('section', {class: 'card'},
             el('h2', {}, 'Odrzucone lub nieczytelne odpowiedzi (30 dni)'),
             (view.failedResponses ?? []).length
-                ? el('table', {class: 'table'},
+                ? el('div', {class: 'table-scroll'}, el('table', {class: 'table'},
                     el('thead', {}, el('tr', {}, ['Kiedy', 'Zapytanie', 'Powód', 'Status', ''].map(text => el('th', {}, text)))),
                     el('tbody', {}, view.failedResponses.map(response => el('tr', {},
                         el('td', {}, formatInstant(response.at)), el('td', {}, response.name), el('td', {}, response.reason),
                         el('td', {}, response.status),
                         el('td', {}, el('a', {href: `api/status/failed-responses/${response.id}`, target: '_blank'},
-                            `treść (${response.bodyChars} zn.)`))))))
+                            `treść (${response.bodyChars} zn.)`)))))))
                 : empty('Brak.')));
     if (sync.running) {
         pollTimer = setTimeout(() => {
